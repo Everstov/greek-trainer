@@ -16,7 +16,7 @@ globalThis.window={};globalThis.addEventListener=()=>{};
 const app={innerHTML:'',addEventListener:()=>{},appendChild:()=>{}};
 globalThis.document={getElementById:()=>app,createElement:()=>({})};
 // скрипт страницы обёрнут в { ... }: перед последней скобкой выносим наружу нужные объекты
-const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}','EXA','ORAL','xOpen','exClick','getEx:()=>ex','setEx:x=>{ex=x}','xScore','xN','noteOk','wAuto','wCount','xBank','VB','keepN','exam','UX','SECS','grNum','clock','mixUnits','home','getSecOpen:()=>secOpen'];
+const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}','EXA','ORAL','xOpen','exClick','getEx:()=>ex','setEx:x=>{ex=x}','xScore','xN','noteOk','wAuto','wCount','xBank','VB','keepN','exam','UX','SECS','grNum','clock','mixUnits','home','getSecOpen:()=>secOpen','award','streak','dQuests','weekT','weekLv','monday','known','a2','ACH','meSheet','duelOpen','getFresh:()=>fresh','seeded','rankOf','shiftD','today','getSheet:()=>sheet','setSheet:x=>{sheet=x}','dLink','setDpend:x=>{dpend=x}','getDcome:()=>dcome','hashS'];
 new Function(js.replace(/\n}\s*$/,'\n;globalThis.__T={'+EXPORT.join(',')+'};}'))();
 const T=globalThis.__T;
 let n=0,bad=0;const fail=(...a)=>{bad++;console.log(...a)};
@@ -234,4 +234,51 @@ for(const x of T.UNITS){T.start(x[0]);T.render();let c,guard=0;
   const o=T.norm({xp:3,lv:{read:1}});if(!Array.isArray(o.cls))fail('Старый прогресс: нет cls');
   const m=T.mergeP(T.norm({cls:['s3']}),T.norm({cls:['s4','s3']}));if(m.cls.sort().join()!=='s3,s4')fail('Объединение разделов',m.cls)}
  T.setP(T.norm(null));T.render()}
+
+// ---------- мотивация ----------
+{const P=()=>T.getP(),ok=(c,...m)=>{if(!c)fail('Мотивация:',...m)};
+ const play=(u,right,seed)=>{T.start(u,seed);let c,g=0;while((c=T.getCur())&&!c.done&&g++<60){const q=c.q[c.i];
+   if(q.t==='mc'){c.sel=right?q.o.indexOf(q.a):q.o.findIndex(o=>o!==q.a);T.check()}else if(q.t==='tl'){c.tl=right?T.WORDS(q.full).map(w=>{const i=q.tiles.findIndex((t,j)=>t.toLowerCase()===w.toLowerCase()&&!c.tl.includes(j));return i}):[0];T.check()}else T.settle(q,right,'');T.next()}return T.getCur()};
+ // старый прогресс
+ {const p=T.norm({xp:40,streak:4,last:'2026-12-20',day:'2026-12-20',dxp:12,lv:{read:1}});ok(p.goal===30&&p.days['2026-12-20'].x===12&&p.rec.streak===4&&p.fz===0&&typeof p.wd==='object','старый прогресс не дополнен',JSON.stringify(p).slice(0,160))}
+ // урок без ошибок: бонус, золотая тема, медали, кольцо золотое
+ T.setP(T.norm(null));let c=play('art',true);ok(c.perf&&c.xp===10+10+5+Math.floor(c.maxc/5),'очки за урок без ошибок',c.xp,c.maxc);
+ ok(P().gold.art&&P().cnt.perf===1&&P().ach.first&&P().ach.perf1&&P().ach.gold1,'золотая тема и медали',JSON.stringify(P().ach));
+ ok(c.fresh.some(f=>/золотой/.test(f))&&c.fresh.some(f=>/Новая медаль/.test(f)),'нет наград на экране итогов',c.fresh);T.render();ok(/Новая медаль/.test(T.app.innerHTML)&&/data-act="duel"/.test(T.app.innerHTML),'экран итогов: медали или дуэль');
+ T.setCur(null);T.render();ok(T.app.innerHTML.includes('#ffd23f')&&T.app.innerHTML.includes('class="goals"')&&T.app.innerHTML.includes('data-act="me"'),'главная: золото, цели, успехи');
+ ok(!T.getFresh().length,'награды показаны повторно');
+ c=play('art',false);ok(!c.perf&&c.maxc===0&&c.xp===10,'урок с ошибками',c.xp);T.setCur(null);
+ // задания дня: три, первое - очки; все выполнены - сундучок один раз
+ {T.setP(T.norm(null));const q=T.dQuests();ok(q.length===3&&q[0].id==='xp'&&new Set(q.map(x=>x.id)).size===3,'задания дня',q.map(x=>x.id));
+  const d=P().days[T.today()]={x:100,l:5,p:2,c:10,m:5,k:2,n:2};const xp=P().xp;T.award(1);ok(P().dq.ok===1&&P().xp===xp+16&&P().cnt.chest===1,'сундучок',P().xp-xp);T.award(1);ok(P().cnt.chest===1&&P().xp===xp+17,'сундучок дважды')}
+ // серия и заморозки
+ {T.setP(T.norm(null));const p=P(),t=T.today();p.last=T.shiftD(t,-3);p.streak=5;p.fz=2;ok(T.streak()===5,'серия с заморозками не видна');T.award(1);ok(p.streak===6&&p.fz===0,'заморозки не потрачены',p.streak,p.fz);
+  p.last=T.shiftD(t,-3);p.streak=5;p.fz=1;ok(T.streak()===0,'серия видна без заморозок');T.award(1);ok(p.streak===1,'серия не сброшена');
+  p.last=T.shiftD(t,-1);p.streak=2;p.fz=0;T.award(1);ok(p.streak===3,'обычная серия')}
+ // неделя: цели, медаль, заморозка за золото, автоцель по прошлым неделям
+ {T.setP(T.norm(null));const p=P(),m=T.monday();ok(T.weekT()[0].g===150,'цель недели по умолчанию');
+  for(let i=1;i<=3;i++)p.days[T.shiftD(m,-7*i)]={x:300};p.wt={};ok(T.weekT()[0].g===330,'автоцель недели',T.weekT()[0].g);
+  p.wgoal=100;for(let i=0;i<7;i++){const d=T.shiftD(m,i);if(d<=T.today())p.days[d]={x:30,p:1}}
+  const want=T.weekT().filter(t=>t.v>=t.g).length;T.award(0);ok(p.wm[m]===want&&want>=1,'медаль недели',p.wm[m],want);if(want===3)ok(p.fz===1,'заморозка за золотую неделю')
+  ok(T.meSheet().includes('Медали:')&&T.meSheet().includes('class="hm"'),'лист успехов')}
+ // слова: выучено после верных ответов в два разных дня
+ {T.setP(T.norm(null));const q=T.G.words();const w=q.tt==='Как переводится?'?q.p:q.a;const ans=x=>{T.start('words');const c=T.getCur();c.q[0]=x;c.sel=x.o.indexOf(x.a);T.check();T.setCur(null)};
+  if(q.t==='mc'){ans(q);ok(T.known()===0,'слово выучено за один день');shift=1;ans(q);ok(T.known()===1,'слово не выучено за два дня',w);shift=0}}
+ ok(T.a2().v>=0&&T.a2().v<=100,'шкала A2');ok(T.rankOf(0)===0&&T.rankOf(500)===2&&T.rankOf(99999)===5,'ранги');
+ ok(new Set(T.ACH.map(a=>a[0])).size===T.ACH.length,'повтор id медалей');
+ // дуэль: то же зерно - те же задания при любом прогрессе; вызов, ответ, подсчёт один раз
+ {T.setP(T.norm(null));T.start('time',12345);const k1=T.getCur().q.map(q=>q.k).join();T.setP(T.norm({sk:{'n-voc':[9,9]},lv:{time:4}}));T.start('time',12345);const k2=T.getCur().q.map(q=>q.k).join();T.start('time',999);
+  ok(k1===k2&&k1!==T.getCur().q.map(q=>q.k).join(),'дуэль: задания по зерну не совпадают');T.setCur(null);
+  T.setP(T.norm(null));const me={ok:7,n:10,t:95,nm:'А'};T.setDpend({v:1,u:'time',s:12345,h:0,a:me});const link=T.dLink();const code=link.split('#duel=')[1];
+  T.duelOpen(code);ok(T.getSheet().includes('data-act="duelgo"')&&T.getDcome().s===12345,'дуэль: вызов не открылся');
+  const dd=T.getDcome();T.start(dd.u,dd.s);T.getCur().duel=dd;let c,g=0;while((c=T.getCur())&&!c.done&&g++<60){const q=c.q[c.i];if(q.t==='mc'){c.sel=q.o.indexOf(q.a);T.check()}else T.settle(q,true,'');T.next()}
+  c=T.getCur();ok(c.dr===1&&P().cnt.duel===1&&P().cnt.duelw===1&&P().ach.duelw,'дуэль: победа не засчитана',c.dr,JSON.stringify(P().cnt));T.render();ok(T.app.innerHTML.includes('data-act="duelre"'),'дуэль: нет ответа');
+  T.setDpend({v:1,u:'time',s:12345,h:c.qh,a:c.me,b:dd.a});const back=T.dLink().split('#duel=')[1];T.setCur(null);T.setP(T.norm(null));
+  T.duelOpen(back);ok(/Соперник победил/.test(T.getSheet())&&P().cnt.duel===1&&!P().cnt.duelw,'дуэль: ответ у вызвавшего',T.getSheet().slice(0,60));T.duelOpen(back);ok(P().cnt.duel===1,'дуэль: ответ засчитан дважды');
+  T.duelOpen('мусор');ok(/повреждена/.test(T.getSheet()),'дуэль: плохая ссылка');T.setSheet('')}
+ // объединение прогресса
+ {const a=T.norm({days:{'2026-12-20':{x:10,l:1}},ach:{first:'2026-12-20'},gold:{art:1},wm:{'2026-12-14':2},cnt:{perf:3},wd:{'ο πατέρας':['2026-12-20',1,1]},fz:1,rec:{combo:5}}),
+  b=T.norm({days:{'2026-12-20':{x:30},'2026-12-21':{x:5}},ach:{first:'2026-12-19',perf1:'2026-12-21'},gold:{read:1},wm:{'2026-12-14':3},cnt:{perf:1,duel:2},wd:{'ο πατέρας':['2026-12-21',2,1]},fz:2,rec:{combo:9}});
+  const r=T.mergeP(a,b);ok(r.days['2026-12-20'].x===30&&r.days['2026-12-20'].l===1&&r.days['2026-12-21'].x===5&&r.ach.first==='2026-12-19'&&r.ach.perf1&&r.gold.art&&r.gold.read&&r.wm['2026-12-14']===3&&r.cnt.perf===3&&r.cnt.duel===2&&r.wd['ο πατέρας'][1]===2&&r.fz===2&&r.rec.combo===9,'объединение мотивации',JSON.stringify(r).slice(0,300))}
+ T.setP(T.norm(null));T.setCur(null);T.render()}
 console.log('заданий:',n,'ошибок:',bad);process.exit(bad?1:0);

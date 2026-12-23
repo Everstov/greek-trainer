@@ -52,6 +52,33 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sec.open .sech{background:var(--blue);color:#fff}.sec.open .sech .sl,.sec.open .sech .st i{color:#dbe9f8}.sec.open .sbar{background:rgba(255,255,255,.25)}
 .sec .path{padding-bottom:4px}
 .secx{text-align:center;margin:6px 0 0}
+button.chip{border:0;color:#fff;font:inherit;font-weight:600}
+.goals{margin:16px 16px 0;border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:12px}
+.goals h4{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.goals h4 span{font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:4px}
+.qrow{display:flex;align-items:center;gap:8px;font-size:14px;margin:5px 0}
+.qrow .ck{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;font-weight:800}
+.qrow.ok .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.qrow span:last-child{margin-left:auto;color:var(--mute);white-space:nowrap}
+.wkb{border:0;background:none;padding:0;text-align:left;width:100%;border-top:1px solid var(--line);padding-top:10px}
+.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--mute)}
+.wk svg{width:54px;height:54px;display:block;margin:0 auto 2px}.wk b{display:block;color:var(--ink);font-size:14px}
+.medal{width:28px;height:28px;flex:none}
+.cmb{display:flex;align-items:center;gap:2px;font-weight:800;color:#ffb02e}.cmb svg{width:18px;height:18px}
+.bon{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);margin:8px 0}.bon svg{width:18px;height:18px}
+.fresh{margin:12px 0}.fresh p{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;margin:6px 0}
+.duelr{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:14px 0;text-align:left}.duelr h3{margin:0 0 6px}
+.duelr table{width:100%;border-collapse:collapse;margin:0 0 10px}.duelr td{border-bottom:1px solid var(--line);padding:6px}
+.sheet h4{margin:18px 0 6px;font-size:18px}
+.mgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 8px;margin:8px 0 14px}
+.md{text-align:center;font-size:12px;color:var(--mute);line-height:1.3}.md svg{width:44px;height:44px;display:block;margin:0 auto 4px}.md b{display:block;color:var(--ink);font-size:13px}.md.off{opacity:.6}
+.hm{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;margin:8px 0 14px}.hm i{border-radius:3px;background:var(--soft)}
+.bar{height:10px;background:var(--soft);border-radius:9px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}
+.wkh{display:flex;gap:4px;margin:6px 0 10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:14px;padding:10px 16px;font-weight:600;z-index:10;width:max-content;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:tst 6s forwards;pointer-events:none}
+@keyframes tst{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+.card img{width:100%;border-radius:14px;display:block;margin:8px 0}
+.din{display:block;width:100%;font:inherit;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
 </style>
 <style>
 .lesson{display:flex;flex-direction:column;min-height:100vh;padding:14px 16px 0}
@@ -1262,9 +1289,16 @@ const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 // формат: mis - [{q,due,st,ok}], sk - {навык:[встречался, ошибок]}, dsk - ошибки по навыкам за день,
 // ex - экзамен: best {часть: лучший балл}, w {письмо: черновик}, ck {письмо: отмеченные пункты чек-листа}
 // cls - разделы, отмеченные учеником как пройденные в классе
+// мотивация: days {дата: {x очки, l уроки, p без ошибок, c комбо, m исправлено, k тренировки, n новые темы, e экзамен}}, rec - рекорды, ach - медали {id: дата},
+// gold - золотые темы, wm - медали недель {понедельник: 1-3}, wt - цель недели по очкам, cnt - счётчики, wd - слова, fz - заморозки серии,
+// goal - цель дня, wgoal - цель недели (0 - авто), name - имя в дуэли, dq - задания дня, dseen - учтённые ответы на дуэли
 // старый формат (mis - массив заданий, сборка фраз без списка ответов) приводится к новому
-const norm=s=>{const p=Object.assign({xp:0,streak:0,last:'',day:'',dxp:0,lv:{},mis:[],tx:false,sk:{},dsk:{},ex:{},cls:[]},s&&typeof s==='object'?s:{});
- if(!Array.isArray(p.cls))p.cls=[];
+const norm=s=>{const p=Object.assign({xp:0,streak:0,last:'',day:'',dxp:0,lv:{},mis:[],tx:false,sk:{},dsk:{},ex:{},cls:[],days:{},rec:{},ach:{},gold:{},wm:{},wt:{},cnt:{},wd:{},fz:0,goal:30,wgoal:0,name:'',dq:null,dseen:[]},s&&typeof s==='object'?s:{});
+ if(!Array.isArray(p.cls))p.cls=[];if(!Array.isArray(p.dseen))p.dseen=[];
+ ['days','rec','ach','gold','wm','wt','cnt','wd'].forEach(k=>{if(!p[k]||typeof p[k]!=='object'||Array.isArray(p[k]))p[k]={}});
+ if(![10,20,30,50].includes(p.goal))p.goal=30;if(![0,100,200,300,500].includes(p.wgoal))p.wgoal=0;p.fz=Math.min(2,Math.max(0,+p.fz||0));if(typeof p.name!=='string')p.name='';
+ // старый формат: дней ещё нет - переносим сегодняшние очки и лучшую серию
+ if(!Object.keys(p.days).length&&p.day&&p.dxp>0)p.days[p.day]={x:p.dxp};p.rec.streak=Math.max(+p.rec.streak||0,+p.streak||0);
  ['lv','sk','dsk','ex'].forEach(k=>{if(!p[k]||typeof p[k]!=='object')p[k]={}});
  ['best','w','ck'].forEach(k=>{if(!p.ex[k]||typeof p.ex[k]!=='object')p.ex[k]={}});
  p.mis=(Array.isArray(p.mis)?p.mis:[]).map(x=>x&&x.q&&x.q.k?x:x&&x.k?{q:x,due:today(),st:0,ok:0}:null).filter(Boolean).map(x=>{const q=x.q;
@@ -1277,7 +1311,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)P=norm(s)}catch(e
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const newDay=()=>{if(P.day!==today()){P.day=today();P.dxp=0;P.dsk={}}};
 newDay();
-const streak=()=>{const y=new Date();y.setDate(y.getDate()-1);return P.last===today()||P.last===ymd(y)?P.streak:0};
+const streak=()=>{if(!P.last)return 0;const g=dayDiff(P.last,today());return g>=0&&g<=1+(P.fz||0)?P.streak:0};
 let cur=null,sheet='';
 const app=document.getElementById('app');
 
@@ -1305,6 +1339,11 @@ const mergeP=(a,b)=>{a=norm(a);b=norm(b);const r=JSON.parse(JSON.stringify(a)),c
  for(const k in b.ex.best)r.ex.best[k]=Math.max(r.ex.best[k]||0,+b.ex.best[k]||0);
  for(const k in b.ex.w)if(!r.ex.w[k]&&b.ex.w[k]){r.ex.w[k]=b.ex.w[k];if(Array.isArray(b.ex.ck[k]))r.ex.ck[k]=cp(b.ex.ck[k])}
  r.cls=UQ([...a.cls,...b.cls]);
+ for(const d in b.days){const x=r.days[d]||(r.days[d]={}),y=b.days[d]||{};for(const k in y)x[k]=Math.max(x[k]||0,+y[k]||0)}
+ ['rec','wm','cnt'].forEach(o=>{for(const k in b[o])r[o][k]=Math.max(r[o][k]||0,+b[o][k]||0)});
+ for(const k in b.ach)if(!r.ach[k]||b.ach[k]<r.ach[k])r.ach[k]=b.ach[k];for(const k in b.gold)r.gold[k]=1;for(const k in b.wt)if(!r.wt[k])r.wt[k]=b.wt[k];
+ for(const w in b.wd){const x=r.wd[w],y=b.wd[w];if(!Array.isArray(y))continue;r.wd[w]=!x?cp(y):[x[0]>y[0]?x[0]:y[0],Math.max(x[1],y[1]),y[0]>x[0]?y[2]:x[0]>y[0]?x[2]:Math.max(x[2],y[2])]}
+ r.fz=Math.max(a.fz,b.fz);r.dseen=UQ([...a.dseen,...b.dseen]).slice(-30);
  r.mis=r.mis.slice(0,200);return r};
 /* интервальное повторение: ошибка возвращается через 1 день, потом через 3, потом через 7;
    после трёх верных ответов подряд (в день повторения) задание уходит */
@@ -1329,10 +1368,12 @@ const build=u=>{let qs=[];const seen=new Set(),add=q=>{if(!q||seen.has(q.k))retu
   const ws=u==='mix'?weakList().filter(x=>x.e>0&&x.n>=2).slice(0,6):[];let tries=0;
   while(qs.length<10&&tries<80){tries++;if(ws.length&&Math.random()<.4&&add(genSk(pickW(ws),60)))continue;const uu=u==='mix'?R(mixUnits())[0]:u,q=G[uu]();q.u=uu;add(q)}}
  return qs};
-const start=u=>{sheet='';const q=build(u);
+const start=(u,seed)=>{sheet='';const solo=uIdx(u)>=0;if(seed==null)seed=Math.floor(Math.random()*2147483647);
+ // урок по теме собирается по зерну: тот же набор заданий можно отправить другу (дуэль)
+ const q=solo?seeded(seed,()=>build(u)):build(u);
  if(!q.length){if(u==='mis'){const nx=P.mis.map(x=>x.due).sort()[0];sheet=P.mis.length?'<h3>Сегодня повторять нечего</h3><p>Ошибка возвращается через 1 день, потом через 3, потом через 7 и уходит после трёх верных ответов подряд. Следующее повторение: '+esc(nx.split('-').reverse().join('.'))+'.</p>':'<h3>Ошибок пока нет</h3><p>Сюда попадают задания, в которых вы ошиблись. Пройдите любой урок.</p>'}
   else sheet='<h3>Заданий не нашлось</h3><p>Для этого навыка пока нет заданий.</p>';render();return}
- cur={u,q,i:0,ok:0,n:q.length,sel:null,fb:null,tl:[],m:{l:null,r:null,d:[],err:0}};render()};
+ cur={u,q,i:0,ok:0,n:q.length,sel:null,fb:null,tl:[],m:{l:null,r:null,d:[],err:0},t0:Date.now(),seed:solo?seed:null,qh:hashS(q.map(x=>x.k).join('|'))};render()};
 const check=()=>{const q=cur.q[cur.i];let ok,ansTxt;
  if(q.t==='mc'){if(cur.sel==null)return;ok=q.o[cur.sel]===q.a;ansTxt=q.a}
  else if(q.t==='tl'){if(!cur.tl.length)return;const m=tlMatch(q,cur.tl.map(i=>q.tiles[i]));ok=!!m;ansTxt=m||q.full}
@@ -1341,14 +1382,21 @@ const check=()=>{const q=cur.q[cur.i];let ok,ansTxt;
 const settle=(q,ok,ansTxt)=>{const g=q.t==='tl'?ansTxt:gText(q);cur.fb={ok,a:ansTxt,e:q.e||'',tr:q.tr||'',g,tx:g&&q.tt!=='Как читается?'?tx(g):''};
  // нет греческого голоса: кнопку скрываем, подсказку показываем один раз
  if(g&&SS&&voicesKnown&&!elVoice&&!P.vh){cur.fb.hint=1;P.vh=1}
- stat(q,ok);
+ stat(q,ok);motSettle(q,ok);
  if(ok){if(!q.ag)cur.ok++;onRight(q)}
  else{onWrong(q);if(!q.ag)cur.q.push(Object.assign({},q,{ag:1}))}
  save();render()};
 // очки и серия дней: за урок и за часть экзамена
-const award=xp=>{const t=today();if(P.last!==t){const y=new Date();y.setDate(y.getDate()-1);P.streak=P.last===ymd(y)?P.streak+1:1;P.last=t}newDay();P.xp+=xp;P.dxp+=xp};
+// пропуск дней покрывают заморозки серии (их дают за золотую неделю)
+const award=xp=>{const t=today(),r0=rankOf(P.xp);if(P.last!==t){const g=P.last?dayDiff(P.last,t):0;if(g===1)P.streak++;else if(g>1&&g-1<=P.fz){P.fz-=g-1;P.streak++}else P.streak=1;P.last=t}
+ newDay();P.xp+=xp;P.dxp+=xp;dAdd('x',xp);afterAward(r0)};
 const next=()=>{cur.i++;cur.sel=null;cur.fb=null;cur.tl=[];cur.m={l:null,r:null,d:[],err:0};
- if(cur.i>=cur.q.length){const xp=10+cur.ok;award(xp);if(uIdx(cur.u)>=0)P.lv[cur.u]=(P.lv[cur.u]||0)+1;save();cur={done:1,xp,ok:cur.ok,n:cur.n,u:cur.u}}
+ if(cur.i>=cur.q.length){const u=cur.u,solo=uIdx(u)>=0,perf=cur.ok===cur.n&&cur.n>=10,bon=(perf?5:0)+Math.floor((cur.maxc||0)/5),xp=10+cur.ok+bon,t=Math.max(1,Math.round((Date.now()-cur.t0)/1000)),h=new Date().getHours();
+  if(solo&&!P.lv[u])dAdd('n');dAdd('l');if(u.startsWith('sk:'))dAdd('k');if(h<7)P.cnt.early=1;if(h>=23)P.cnt.owl=1;
+  if(perf){dAdd('p');P.cnt.perf=cnt('perf')+1;if(solo&&!P.gold[u]){P.gold[u]=1;fresh.push('Тема «'+UNITS[uIdx(u)][1]+'» стала золотой')}}
+  if(solo)P.lv[u]=(P.lv[u]||0)+1;
+  const me={ok:cur.ok,n:cur.n,t};let dr=null;if(cur.duel){dr=dCmp(me,cur.duel.a);P.cnt.duel=cnt('duel')+1;if(dr>0)P.cnt.duelw=cnt('duelw')+1}
+  award(xp);save();cur={done:1,xp,ok:cur.ok,n:cur.n,u,perf,bon,maxc:cur.maxc||0,seed:cur.seed,qh:cur.qh,me,duel:cur.duel,dr,dw:cur.duel&&cur.duel.h!=null&&cur.duel.h!==cur.qh,fresh:fresh.splice(0)}}
  render()};
 
 /* ---------- отрисовка ---------- */
@@ -1359,21 +1407,30 @@ const endMark=q=>/[;.!]$/.test(q.full)?q.full.slice(-1):'.';
 const otr=(q,o)=>{const t=q.ot&&q.ot[o]!=null?q.ot[o]:dget(o);return t&&t!==o?t:''};
 const flame='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb02e" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>';
 const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" d="M12 2l3 7 7 .6-5.4 4.6L18 22l-6-3.8L6 22l1.4-7.8L2 9.6 9 9z"/></svg>';
-const ring=lv=>{const p=Math.min(lv,5)/5,c=2*Math.PI*46;return '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--soft)" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 50 50)"/></svg>'};
+const ring=(lv,gold)=>{const p=gold?1:Math.min(lv,5)/5,c=2*Math.PI*46;return '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--soft)" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="'+(gold?GOLD:'var(--acc)')+'" stroke-width="'+(gold?8:6)+'" stroke-linecap="round" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 50 50)"/></svg>'};
 // раздел: заголовок с прогрессом; открытый раздел показывает кружки тем
-const nodeHtml=(u,i)=>{const x=UNITS[uIdx(u)],lv=P.lv[u]||0,dx=Math.round(Math.sin(i*1.1)*70);return '<div class="node" style="transform:translateX('+dx+'px)"><button class="b" data-go="'+u+'" aria-label="Начать: '+esc(x[1])+'">'+ring(lv)+(i+1)+'</button><span class="n">'+esc(x[1])+'</span><span class="l">'+esc(x[2])+' · пройдено '+lv+'</span><button class="rl" data-rule="'+u+'">Правило</button></div>'};
+const nodeHtml=(u,i)=>{const x=UNITS[uIdx(u)],lv=P.lv[u]||0,dx=Math.round(Math.sin(i*1.1)*70);return '<div class="node" style="transform:translateX('+dx+'px)"><button class="b" data-go="'+u+'" aria-label="Начать: '+esc(x[1])+(P.gold[u]?', золотая тема':'')+'">'+ring(lv,P.gold[u])+(i+1)+'</button><span class="n">'+esc(x[1])+'</span><span class="l">'+esc(x[2])+' · пройдено '+lv+'</span><button class="rl" data-rule="'+u+'">Правило</button></div>'};
 const secHtml=s=>{const op=secOpen==null?curSec():secOpen,open=s.id===op,done=secDone(s),lv=s.u.reduce((a,u)=>a+Math.min(P.lv[u]||0,5),0),pc=Math.round(lv/(s.u.length*5)*100);
  return '<section class="sec'+(open?' open':'')+'"><button class="sech" data-sec="'+s.id+'" aria-expanded="'+open+'"><span class="st">'+esc(s.t)+'<i aria-hidden="true">'+(open?'▾':'▸')+'</i></span><span class="sl">'+esc(s.l)+' · '+s.u.length+' тем · '+(done?'пройдено в классе':'впереди')+'</span><span class="sbar"><i style="width:'+pc+'%"></i></span></button>'
   +(open?'<div class="path">'+s.u.map(nodeHtml).join('')+'</div>'+(s.cls?'':'<p class="secx"><button class="rl" data-cls="'+s.id+'" aria-pressed="'+done+'">'+(done?'Пройдено в классе ✓ (снять отметку)':'Отметить: пройдено в классе')+'</button></p>'):'')+'</section>'};
-const home=()=>{const gp=Math.min(100,Math.round(P.dxp/30*100));
- return '<div class="top"><h1>Ελληνικά каждый день</h1><p>Уроки по 10 заданий на пройденных правилах и словах.</p><div class="stats"><span class="chip">'+flame+streak()+' дн. подряд</span><span class="chip">'+star+P.xp+' очков</span><span class="chip goal">Цель дня: '+P.dxp+' / 30<span class="goalbar" style="display:block;width:100%"><i style="width:'+gp+'%"></i></span></span></div></div>'
- +'<div class="extra"><button class="big b1" data-go="mix">Смешанный урок<small>задания из пройденных тем</small></button><button class="big b2" data-go="mis">Мои ошибки<small>'+dueMis().length+' на повторение сегодня'+(P.mis.length>dueMis().length?' · всего '+P.mis.length:'')+'</small></button><button class="big b2 wide" data-act="weak">Слабые места<small>навыки по проценту ошибок</small></button><button class="big b2 wide" data-act="exam">Экзамен A2<small>чтение, аудирование, письмо и устная часть на пройденном</small></button></div>'
+const home=()=>{const gp=Math.min(100,Math.round(P.dxp/P.goal*100)),rk=rankOf(P.xp);
+ return '<div class="top"><h1>Ελληνικά каждый день</h1><p>Уроки по 10 заданий на пройденных правилах и словах.</p><div class="stats"><span class="chip">'+flame+streak()+' дн. подряд'+(P.fz?' · ❄'+P.fz:'')+'</span><span class="chip">'+star+P.xp+' очков</span><button class="chip" data-act="me" aria-label="Ранг и успехи">'+esc(RANKS[rk][1])+'</button><button class="chip" data-act="me" aria-label="Готовность к экзамену A2">A2: '+a2().v+'%</button><span class="chip goal">Цель дня: '+P.dxp+' / '+P.goal+'<span class="goalbar" style="display:block;width:100%"><i style="width:'+gp+'%"></i></span></span></div></div>'
+ +goalsHtml()
+ +'<div class="extra"><button class="big b1" data-go="mix">Смешанный урок<small>задания из пройденных тем</small></button><button class="big b2" data-go="mis">Мои ошибки<small>'+dueMis().length+' на повторение сегодня'+(P.mis.length>dueMis().length?' · всего '+P.mis.length:'')+'</small></button><button class="big b2 wide" data-act="weak">Слабые места<small>навыки по проценту ошибок</small></button><button class="big b2 wide" data-act="me">Мои успехи<small>медали, рекорды, календарь, итог картинкой</small></button><button class="big b2 wide" data-act="exam">Экзамен A2<small>чтение, аудирование, письмо и устная часть на пройденном</small></button></div>'
  +'<div class="secs">'+SECS.map(secHtml).join('')+'</div>'
  +'<div class="tools"><button class="rl" data-act="tx" aria-pressed="'+!!P.tx+'">Транскрипция до ответа: '+(P.tx?'вкл':'выкл')+'</button><button class="rl" data-act="export">Перенести прогресс</button><button class="rl" data-act="import">Загрузить прогресс</button></div>'
  +'<p class="note">Прогресс хранится в этом браузере. Кольцо вокруг кружка заполняется за 5 пройденных уроков. Разделы 1-2 пройдены в классе; следующие отмечайте сами, тогда их темы попадут в смешанный урок.</p>'};
 const confused=()=>{const c=Object.entries(P.dsk||{}).filter(([k])=>SK[k]).sort((a,b)=>b[1]-a[1]).slice(0,5);
  return c.length?'<div class="conf"><p>Сегодня путались:</p>'+c.map(([k,n])=>'<button class="rl" data-rule="'+SK[k][1]+'">'+esc(SK[k][0])+' · правило</button>').join('')+'</div>':''};
-const lesson=()=>{if(cur.done){const pc=Math.round(cur.ok/cur.n*100);return '<div class="done"><svg width="90" height="90" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" d="M12 2l3 7 7 .6-5.4 4.6L18 22l-6-3.8L6 22l1.4-7.8L2 9.6 9 9z"/></svg><h2>'+(pc>=80?'Отлично!':pc>=50?'Хорошо!':'Урок пройден')+'</h2><p>'+(pc>=80?'Почти всё верно с первого раза.':'Ошибки сохранены в разделе «Мои ошибки».')+'</p><div class="res"><div><b>+'+cur.xp+'</b>очков</div><div><b>'+pc+'%</b>с первого раза</div><div><b>'+streak()+'</b>дн. подряд</div></div>'+confused()+'<button class="go" data-act="home">Продолжить</button></div>'}
+// итоги урока: бонусы, новые медали, задания дня, дуэль
+const doneExtra=()=>{const c=cur,qs=dQuests(),b=[];if(c.perf)b.push('без ошибок +5');if(c.maxc>=3)b.push('лучшее комбо '+c.maxc+(c.maxc>=5?' +'+Math.floor(c.maxc/5):''));
+ let h=b.length?'<p class="bon">'+flame+esc(b.join(' · '))+'</p>':'';
+ if(c.fresh&&c.fresh.length)h+='<div class="fresh">'+c.fresh.map(f=>'<p>'+medal(GOLD)+esc(f)+'</p>').join('')+'</div>';
+ h+='<p class="bon">Задания дня: '+qs.filter(q=>q.done).length+' из 3 · неделя: '+(weekLv()?MEDRU[weekLv()]:'целей пока нет')+'</p>';
+ if(c.duel)h+='<div class="duelr"><h3>'+(c.dr>0?'Победа в дуэли!':c.dr<0?'Соперник победил':'Ничья')+'</h3><table><tr><td>Вы</td><td>'+dRes(c.me)+'</td></tr><tr><td>'+esc(c.duel.a.nm||'Друг')+'</td><td>'+dRes(c.duel.a)+'</td></tr></table>'+(c.dw?'<p class="tx">Задания немного отличались: у вас и у соперника разные версии тренажёра.</p>':'')+'<button class="rl" data-act="duelre">Отправить ответ сопернику</button></div>';
+ else if(c.seed!=null)h+='<p><button class="rl" data-act="duel">Вызвать друга на дуэль: те же 10 заданий</button></p>';
+ return h};
+const lesson=()=>{if(cur.done){const pc=Math.round(cur.ok/cur.n*100);return '<div class="done"><svg width="90" height="90" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--acc)" d="M12 2l3 7 7 .6-5.4 4.6L18 22l-6-3.8L6 22l1.4-7.8L2 9.6 9 9z"/></svg><h2>'+(pc>=80?'Отлично!':pc>=50?'Хорошо!':'Урок пройден')+'</h2><p>'+(pc>=80?'Почти всё верно с первого раза.':'Ошибки сохранены в разделе «Мои ошибки».')+'</p><div class="res"><div><b>+'+cur.xp+'</b>очков</div><div><b>'+pc+'%</b>с первого раза</div><div><b>'+streak()+'</b>дн. подряд</div></div>'+doneExtra()+confused()+'<button class="go" data-act="home">Продолжить</button></div>'}
  const q=cur.q[cur.i],tot=cur.q.length,pr=Math.round(cur.i/tot*100),fb=cur.fb,txOn=P.tx&&!fb&&q.tt!=='Как читается?';let body='';
  const canSay=!!(fb&&fb.g&&elVoice),sayBtn='<button class="rl say" data-act="say">Послушать</button>';
  const tile=w=>esc(w)+(txOn?'<small class="ot">'+esc(tx(w))+'</small>':'');
@@ -1384,14 +1441,16 @@ const lesson=()=>{if(cur.done){const pc=Math.round(cur.ok/cur.n*100);return '<di
  const can=q.t==='mc'?cur.sel!=null:q.t==='tl'?cur.tl.length>0:false;
  const foot=fb?'<div class="foot '+(fb.ok?'ok':'no')+'"><div class="fb"><b>'+(fb.ok?'Верно!':'Неверно')+'</b>'+(fb.a?'<div class="c">'+(fb.ok?'':'Правильно: ')+esc(fb.a)+'</div>':'')+(fb.tx||(canSay&&q.tt!=='Как читается?')?'<div class="tx">'+(fb.tx?'['+esc(fb.tx)+'] ':'')+(canSay&&q.tt!=='Как читается?'?sayBtn:'')+'</div>':'')+(fb.hint?'<div class="e vh">'+esc(VHINT)+'</div>':'')+(fb.tr?'<div class="e">'+esc(fb.tr)+'</div>':'')+(fb.e?'<div class="e">'+esc(fb.e)+'</div>':'')+'</div><button class="go" data-act="next">Дальше</button></div>'
   :q.t==='m'?'<div class="foot"><button class="go" disabled>Найдите все пары</button></div>':'<div class="foot"><button class="go" data-act="check"'+(can?'':' disabled')+'>Проверить</button></div>';
- return '<div class="lesson"><div class="lh"><button class="x" data-act="home" aria-label="Выйти из урока">×</button><div class="prog"><i style="width:'+pr+'%"></i></div><button class="rl" data-rule="'+(RULEOF[q.u]||'read')+'">Правило</button></div><div class="qbody"><p class="qt">'+esc(q.tt)+(q.ag?' · повтор':'')+'</p><p class="qp">'+esc(q.p)+(canSay&&q.tt==='Как читается?'?' '+sayBtn:'')+'</p>'+(txOn&&hasGr(q.p)?'<p class="qs">['+esc(tx(q.p.replace(/___/g,'...')))+']</p>':'')+(q.s?'<p class="qs">'+esc(q.s)+'</p>':'<p class="qs"></p>')+body+'</div>'+foot+'</div>'};
+ return '<div class="lesson"><div class="lh"><button class="x" data-act="home" aria-label="Выйти из урока">×</button><div class="prog"><i style="width:'+pr+'%"></i></div>'+(cur.cmb>=3?'<span class="cmb" aria-label="'+cur.cmb+' верных подряд">'+flame+cur.cmb+'</span>':'')+'<button class="rl" data-rule="'+(RULEOF[q.u]||'read')+'">Правило</button></div><div class="qbody"><p class="qt">'+esc(q.tt)+(q.ag?' · повтор':'')+'</p><p class="qp">'+esc(q.p)+(canSay&&q.tt==='Как читается?'?' '+sayBtn:'')+'</p>'+(txOn&&hasGr(q.p)?'<p class="qs">['+esc(tx(q.p.replace(/___/g,'...')))+']</p>':'')+(q.s?'<p class="qs">'+esc(q.s)+'</p>':'<p class="qs"></p>')+body+'</div>'+foot+'</div>'};
 const exportSheet=()=>'<h3>Перенести прогресс</h3><p>Скопируйте код и вставьте его на другом устройстве через «Загрузить прогресс».</p><textarea id="xcode" class="code" rows="6" readonly aria-label="Код прогресса">'+esc(enc(P))+'</textarea><button class="go" data-act="copy">Скопировать код</button><p id="xmsg" class="xmsg" role="status"></p>';
 const importSheet=()=>'<h3>Загрузить прогресс</h3><p>Вставьте код с другого устройства. Прогресс объединится с текущим: берётся максимум очков и уровней, ошибки и статистика складываются. Один и тот же код дважды не загружайте: статистика сложится ещё раз.</p><textarea id="xin" class="code" rows="6" aria-label="Код прогресса" placeholder="Код прогресса"></textarea><button class="go" data-act="merge">Объединить</button><p id="xmsg" class="xmsg" role="status"></p>';
 const weakSheet=()=>{const rows=weakList();
  if(!rows.length)return '<h3>Слабые места</h3><p>Пока нет данных. Пройдите несколько уроков: здесь появятся навыки с процентом ошибок.</p>';
  return '<h3>Слабые места</h3><p>Навыки по проценту ошибок. «Тренировать» - урок только на этот навык.</p><table><tr><th>Навык</th><th>Ошибок</th><th></th></tr>'
   +rows.map(r=>'<tr><td>'+esc(SK[r.k][0])+'</td><td>'+Math.round(r.r*100)+'%<small class="tx">'+r.e+' из '+r.n+'</small></td><td><button class="rl" data-go="sk:'+esc(r.k)+'">Тренировать</button></td></tr>').join('')+'</table>'};
-const render=()=>{app.innerHTML=cur?lesson():ex?exam():home();if(sheet){const d=document.createElement('div');d.className='sheet';d.innerHTML='<div role="dialog" aria-modal="true">'+sheet+'<button class="go" data-act="close">Понятно</button></div>';app.appendChild(d)}};
+const render=()=>{const v=cur?lesson():ex?exam():home();
+ // новые медали вне экрана итогов урока - всплывающей строкой
+ app.innerHTML=v+(fresh.length&&!(cur&&cur.done)?'<div class="toast" role="status">'+fresh.splice(0).map(esc).join('<br>')+'</div>':'');if(sheet){const d=document.createElement('div');d.className='sheet';d.innerHTML='<div role="dialog" aria-modal="true">'+sheet+'<button class="go" data-act="close">Понятно</button></div>';app.appendChild(d)}};
 
 /* EXAM-START ---------- экзамен A2: формат Центра греческого языка, тексты свои, только из пройденного ---------- */
 // Каждая часть - 25 пунктов, как на экзамене (1 пункт = 1 балл). Греческие слова - только из пройденных тем (проверяет tools/check.js).
@@ -1675,7 +1734,7 @@ const exClick=d=>{
  if(d.xplay){const id=d.xplay,t=ex.ts[ex.step],lines=t.clips?t.clips[+id.split('-').pop()-1].lines:t.clip.lines;ex.pl[id]=(ex.pl[id]||0)+1;playClip(id,lines);render();return true}
  if(d.xa!=null&&ex.v==='rl'){if(ex.done)return true;const [s,i,v]=d.xa.split(':').map(Number),t=ex.ts[s];ex.a[s][i]=t.t==='tf'?v===1:v;render();return true}
  if(d.xstep!=null){ex.step=+d.xstep;ex.res=false;xStop();render();if(typeof scrollTo==='function')scrollTo(0,0);return true}
- if(d.xcheck){ex.done=true;ex.res=true;xStop();const sc=xScore(ex.ts,ex.a).reduce((x,y)=>x+y,0),key=xKey(ex.vi,ex.k);P.ex.best[key]=Math.max(P.ex.best[key]||0,sc);award(10+Math.floor(sc/5));save();render();return true}
+ if(d.xcheck){ex.done=true;ex.res=true;xStop();const sc=xScore(ex.ts,ex.a).reduce((x,y)=>x+y,0),key=xKey(ex.vi,ex.k);P.ex.best[key]=Math.max(P.ex.best[key]||0,sc);dAdd('e');award(10+Math.floor(sc/5));save();render();return true}
  if(d.xres){ex.res=true;render();return true}
  if(d.xauto){ex.auto=!ex.auto;render();return true}
  if(d.xmodel){ex.model=!ex.model;render();return true}
@@ -1692,6 +1751,147 @@ const exClick=d=>{
  return false};
 /* EXAM-END */
 
+/* MOT-START ---------- мотивация: цели недели, задания дня, медали, ранги, готовность к A2, итог картинкой, дуэль ---------- */
+const GOLD='#ffd23f';// цвет звезды в шапке
+let fresh=[];// новые медали и награды: показываются на экране итогов урока или всплывающей строкой
+// дни: P.days[дата] = {x очки, l уроки, p без ошибок, c лучшее комбо, m исправленные ошибки, k тренировки навыка, n уроки в новой теме, e части экзамена}
+const dayRec=(d=today())=>P.days[d]||(P.days[d]={});
+const dAdd=(k,v=1)=>{const r=dayRec();r[k]=(r[k]||0)+v};
+const dMax=(k,v)=>{const r=dayRec();r[k]=Math.max(r[k]||0,v)};
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayDiff=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const shiftD=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const monday=(s=today())=>shiftD(s,-((parseD(s).getDay()+6)%7));
+const fmtD=s=>s.slice(8)+'.'+s.slice(5,7);
+const hashS=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+// одинаковые задания по одному зерну (для дуэли): на время сборки Math.random заменяется на mulberry32
+const seeded=(s,f)=>{const m=Math.random;let a=s>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return f()}finally{Math.random=m}};
+
+/* ранги по очкам */
+const RANKS=[[0,'τουρίστας','турист'],[150,'μαθητής','ученик'],[500,'φοιτητής','студент'],[1200,'κάτοικος','житель'],[2500,'ντόπιος','местный'],[5000,'σχεδόν Έλληνας','почти грек']];
+const rankOf=xp=>RANKS.reduce((i,r,j)=>xp>=r[0]?j:i,0);
+
+/* выученные слова: P.wd[слово] = [последний день верного ответа, сколько разных дней верно, последний ответ верный] */
+const wordOf=q=>q.tt==='Как переводится?'?q.p:q.tt==='Как сказать по-гречески?'?q.a:'';
+const wMark=(w,ok)=>{if(!w||!hasGr(w))return;const t=today(),r=P.wd[w]||(P.wd[w]=['',0,0]);if(ok){if(r[0]!==t){r[1]++;r[0]=t}r[2]=1}else r[2]=0};
+const known=()=>Object.values(P.wd).filter(r=>r[1]>=2&&r[2]).length;
+
+/* готовность к A2: темы (половина), слова из ~1000 нужных (четверть), чтение и аудирование экзамена (четверть) */
+const exParts=()=>EXA.flatMap((x,i)=>['r','l'].map(k=>xKey(i,k)));
+const a2=()=>{const t=UNITS.reduce((a,u)=>a+Math.min(P.lv[u[0]]||0,3),0)/(UNITS.length*3),w=Math.min(1,known()/1000),ks=exParts(),e=ks.reduce((a,k)=>a+Math.min(25,P.ex.best[k]||0),0)/(ks.length*25);
+ return{t,w,e,v:Math.round(100*(.5*t+.25*w+.25*e))}};
+
+/* цели недели (как у Garmin): очки (цель подстраивается под прошлые недели), дни занятий, уроки без ошибок */
+const weekSum=(m,k)=>{let s=0;for(let i=0;i<7;i++){const r=P.days[shiftD(m,i)];if(r)s+=k==='d'?((r.x||0)>0?1:0):(r[k]||0)}return s};
+const weekXpGoal=m=>{if(P.wgoal)return P.wgoal;if(P.wt[m])return P.wt[m];
+ const prev=[1,2,3].map(i=>weekSum(shiftD(m,-7*i),'x')).filter(x=>x>0);
+ return P.wt[m]=prev.length?Math.min(1000,Math.max(100,Math.round(prev.reduce((a,b)=>a+b,0)/prev.length*1.1/10)*10)):150};
+const weekT=(m=monday())=>[{t:'очки',v:weekSum(m,'x'),g:weekXpGoal(m)},{t:'дни',v:weekSum(m,'d'),g:5},{t:'без ошибок',v:weekSum(m,'p'),g:3}];
+const weekLv=(m=monday())=>weekT(m).filter(t=>t.v>=t.g).length;
+const MEDRU={1:'бронза',2:'серебро',3:'золото'},MEDC={1:'#c98a4b',2:'#b8c4d0',3:GOLD};
+
+/* задания дня: первое - цель дня по очкам, ещё два выбираются по дате */
+const QP={xp:{t:()=>'Наберите '+P.goal+' очков',v:r=>r.x||0,g:()=>P.goal},l2:{t:'Пройдите 2 урока',v:r=>r.l||0,g:2},perf:{t:'Урок без ошибок',v:r=>r.p||0,g:1},
+ c7:{t:'7 верных ответов подряд',v:r=>r.c||0,g:7},mis:{t:'Исправьте 3 задания в «Моих ошибках»',v:r=>r.m||0,g:3},weak:{t:'Тренировка слабого места',v:r=>r.k||0,g:1},nw:{t:'Урок в новой теме',v:r=>r.n||0,g:1}};
+const dQuests=()=>{const t=today();
+ if(!P.dq||P.dq.d!==t||!Array.isArray(P.dq.ids)){const pool=['l2','perf','c7','nw'];if(dueMis().length>=3)pool.push('mis');if(weakList().some(x=>x.e>0))pool.push('weak');
+  const h=hashS(t),a=pool[h%pool.length],rest=pool.filter(x=>x!==a);P.dq={d:t,ids:['xp',a,rest[(h>>>8)%rest.length]],ok:0}}
+ const r=P.days[t]||{};return P.dq.ids.filter(id=>QP[id]).map(id=>{const q=QP[id],g=typeof q.g==='function'?q.g():q.g;return{id,t:typeof q.t==='function'?q.t():q.t,v:Math.min(g,q.v(r)),g,done:q.v(r)>=g}})};
+
+/* медали */
+const secPassed=s=>s.u.every(u=>(P.lv[u]||0)>0),nGold=()=>Object.keys(P.gold).length,cnt=k=>P.cnt[k]||0,goldWeeks=()=>Object.values(P.wm).filter(v=>v>=3).length;
+const ACH=[['first','Πρώτο βήμα','Первый урок',()=>P.xp>0],
+ ['perf1','Без ошибок','Урок без единой ошибки',()=>cnt('perf')>=1],['perf10','Точность','10 уроков без ошибок',()=>cnt('perf')>=10,()=>[cnt('perf'),10]],
+ ['combo10','Комбо 10','10 верных ответов подряд',()=>(P.rec.combo||0)>=10,()=>[P.rec.combo||0,10]],['combo25','Комбо 25','25 верных ответов подряд',()=>(P.rec.combo||0)>=25,()=>[P.rec.combo||0,25]],
+ ['st3','Три дня','3 дня подряд',()=>(P.rec.streak||0)>=3,()=>[P.rec.streak||0,3]],['st7','Неделя подряд','7 дней подряд',()=>(P.rec.streak||0)>=7,()=>[P.rec.streak||0,7]],
+ ['st30','Месяц подряд','30 дней подряд',()=>(P.rec.streak||0)>=30,()=>[P.rec.streak||0,30]],['st100','Сто дней','100 дней подряд',()=>(P.rec.streak||0)>=100,()=>[P.rec.streak||0,100]],
+ ['day100','Сотня за день','100 очков за день',()=>(P.rec.day||0)>=100,()=>[P.rec.day||0,100]],
+ ['w100','100 слов','Выучено 100 слов',()=>known()>=100,()=>[known(),100]],['w250','250 слов','Выучено 250 слов',()=>known()>=250,()=>[known(),250]],
+ ['w500','500 слов','Выучено 500 слов',()=>known()>=500,()=>[known(),500]],['w1000','Словарь A2','Выучено 1000 слов',()=>known()>=1000,()=>[known(),1000]],
+ ['gold1','Золотая тема','Первая тема без ошибок',()=>nGold()>=1],['gold10','Золотая десятка','10 золотых тем',()=>nGold()>=10,()=>[nGold(),10]],
+ ...SECS.map(s=>['sec-'+s.id,s.t,'Все темы раздела «'+s.t+'» пройдены',()=>secPassed(s),()=>[s.u.filter(u=>P.lv[u]).length,s.u.length]]),
+ ['aor','Первый аорист','Урок в теме «Что сделал?»',()=>(P.lv.aorA||0)>0],['fut','Θα τα καταφέρω','«Я справлюсь»: урок в теме «Что будем делать?»',()=>(P.lv.fut||0)>0],
+ ['ex1','Первый экзамен','Часть экзамена пройдена',()=>Object.keys(P.ex.best).length>0],['ex25','25 из 25','Часть экзамена без ошибок',()=>Object.values(P.ex.best).some(v=>v>=25)],
+ ['ex60','Сдал бы','Не меньше 15 из 25 во всех вариантах чтения и аудирования',()=>exParts().every(k=>(P.ex.best[k]||0)>=15),()=>[exParts().filter(k=>(P.ex.best[k]||0)>=15).length,exParts().length]],
+ ['mis50','Работа над ошибками','50 исправленных заданий',()=>cnt('mis')>=50,()=>[cnt('mis'),50]],['chest7','Сундучки','Все задания дня выполнены 7 раз',()=>cnt('chest')>=7,()=>[cnt('chest'),7]],
+ ['wk1','Медаль недели','Первая медаль недели',()=>Object.values(P.wm).some(v=>v>0)],['wkg','Золотая неделя','Все три цели недели',()=>goldWeeks()>=1],['wkg4','Золотой месяц','4 золотые недели',()=>goldWeeks()>=4,()=>[goldWeeks(),4]],
+ ['duel1','Дуэлянт','Первая дуэль',()=>cnt('duel')>=1],['duelw','Победитель','Победа в дуэли',()=>cnt('duelw')>=1],
+ ['early','Ранняя пташка','Урок до 7 утра',()=>cnt('early')>0],['owl','Ночная сова','Урок после 23:00',()=>cnt('owl')>0],
+ ['rank3','φοιτητής','Ранг «студент»: 500 очков',()=>rankOf(P.xp)>=2,()=>[P.xp,500]],['rank6','σχεδόν Έλληνας','Высший ранг: 5000 очков',()=>rankOf(P.xp)>=5,()=>[P.xp,5000]]];
+const checkAch=()=>{for(const a of ACH)if(!P.ach[a[0]]&&a[3]()){P.ach[a[0]]=today();fresh.push('Новая медаль: '+a[1])}};
+
+/* после начисления очков: рекорды, медаль недели, сундучок заданий дня, ранг, медали */
+const afterAward=r0=>{const r=dayRec(),m=monday();
+ P.rec.streak=Math.max(P.rec.streak||0,P.streak);P.rec.day=Math.max(P.rec.day||0,r.x||0);P.rec.lessons=Math.max(P.rec.lessons||0,r.l||0);P.rec.week=Math.max(P.rec.week||0,weekSum(m,'x'));
+ const qs=dQuests();if(!P.dq.ok&&qs.every(q=>q.done)){P.dq.ok=1;P.cnt.chest=cnt('chest')+1;P.xp+=15;P.dxp+=15;r.x=(r.x||0)+15;fresh.push('Задания дня выполнены: +15 очков')}
+ const lv=weekLv(m);if(lv>(P.wm[m]||0)){if(lv===3){P.fz=Math.min(2,(P.fz||0)+1);fresh.push('Золотая неделя! Заморозка серии: '+P.fz+' из 2')}else fresh.push('Медаль недели: '+MEDRU[lv]);P.wm[m]=lv}
+ if(rankOf(P.xp)>r0)fresh.push('Новый ранг: '+RANKS[rankOf(P.xp)][1]+' ('+RANKS[rankOf(P.xp)][2]+')');
+ checkAch()};
+// каждый ответ: комбо, выученные слова, исправленные ошибки
+const motSettle=(q,ok)=>{if(!cur)return;if(ok){cur.cmb=(cur.cmb||0)+1;cur.maxc=Math.max(cur.maxc||0,cur.cmb);dMax('c',cur.cmb);P.rec.combo=Math.max(P.rec.combo||0,cur.cmb)}else cur.cmb=0;
+ if(q.t==='mc')wMark(wordOf(q),ok);if(q.t==='m'&&ok)q.pairs.forEach(p=>wMark(p[0],true));
+ if(cur.u==='mis'&&ok&&!q.ag){dAdd('m');P.cnt.mis=cnt('mis')+1}};
+
+/* картинки */
+const medal=(c,s)=>'<svg class="medal" viewBox="0 0 24 24"'+(s?' style="width:'+s+'px;height:'+s+'px"':'')+' aria-hidden="true"><path fill="var(--acc)" d="M7 1h4l1.5 6-3 1.3zM13 1h4l-2.5 7.3-3-1.3z"/><circle cx="12" cy="15" r="7.5" fill="'+c+'"/><path fill="rgba(0,0,0,.2)" d="M12 10.6l1.3 2.7 3 .3-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.3z"/></svg>';
+const mini=(p,c)=>{const C=2*Math.PI*40;return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="50" cy="50" r="40" fill="none" stroke="'+c+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 50 50)"/></svg>'};
+const bar=p=>'<div class="bar"><i style="width:'+Math.round(Math.min(1,Math.max(0,p))*100)+'%"></i></div>';
+
+/* главная: задания дня и цели недели */
+const goalsHtml=()=>{const qs=dQuests(),n=qs.filter(q=>q.done).length,wt=weekT(),lv=weekLv();
+ return '<div class="goals"><div><h4>Задания дня<span>'+(P.dq.ok?'сундучок открыт: +15':n+' из 3 · сундучок +15')+'</span></h4>'+qs.map(q=>'<p class="qrow'+(q.done?' ok':'')+'"><span class="ck" aria-hidden="true">'+(q.done?'✓':'')+'</span><span>'+esc(q.t)+'</span><span>'+q.v+' / '+q.g+'</span></p>').join('')+'</div>'
+  +'<button class="wkb" data-act="me" aria-label="Цели недели, подробнее"><h4>Цели недели<span>'+(lv?medal(MEDC[lv],20)+MEDRU[lv]:'1 цель - бронза, 3 - золото')+'</span></h4><div class="wk">'+wt.map(t=>'<div>'+mini(Math.min(1,t.v/t.g),t.v>=t.g?GOLD:'var(--blue)')+'<b>'+t.v+' / '+t.g+'</b>'+esc(t.t)+'</div>').join('')+'</div></button></div>'};
+
+/* лист «Мои успехи» */
+const heat=()=>{const end=shiftD(monday(),6),st=shiftD(monday(),-77),t=today();let h='<div class="hm" role="img" aria-label="Календарь занятий за 12 недель">';
+ for(let i=0;i<84;i++){const d=shiftD(st,i),x=(P.days[d]||{}).x||0,o=d>t?0:x>=60?1:x>=30?.75:x>=10?.5:x>0?.3:0;h+='<i title="'+fmtD(d)+': '+x+' очков"'+(o?' style="background:var(--acc);opacity:'+o+'"':d>t?' style="background:none"':'')+'></i>'}
+ return h+'</div>'};
+const meSheet=()=>{const rk=rankOf(P.xp),nx=RANKS[rk+1],a=a2(),m=monday(),wt=weekT(m),lv=weekLv(m),got=ACH.filter(x=>P.ach[x[0]]).length,wm=Object.values(P.wm);
+ let h='<h3>Мои успехи</h3><p><b>'+esc(RANKS[rk][1])+'</b> - '+RANKS[rk][2]+(nx?'. До ранга «'+esc(nx[1])+'» ещё '+(nx[0]-P.xp)+' очков.':'. Высший ранг.')+'</p>'+bar(nx?(P.xp-RANKS[rk][0])/(nx[0]-RANKS[rk][0]):1);
+ h+='<h4>Готовность к A2: '+a.v+'%</h4><table><tr><td>Темы (каждая засчитывается до 3 раз)</td><td>'+Math.round(a.t*100)+'%</td></tr><tr><td>Слова: знаю '+known()+' из ~1000 нужных для A2</td><td>'+Math.round(a.w*100)+'%</td></tr><tr><td>Экзамен: чтение и аудирование</td><td>'+Math.round(a.e*100)+'%</td></tr></table><p class="tx">Темы - половина шкалы, слова и экзамен - по четверти. Слово выучено, если на него верно ответили в два разных дня. Письмо и устную часть проверяет учитель, сюда они не входят.</p>';
+ h+='<h4>Неделя '+fmtD(m)+'-'+fmtD(shiftD(m,6))+': '+(lv?MEDRU[lv]:'медали пока нет')+'</h4>'+wt.map(t=>'<p>'+cap(t.t)+': '+t.v+' из '+t.g+'</p>'+bar(t.v/t.g)).join('')
+  +'<p class="tx">1 цель - бронза, 2 - серебро, 3 - золото. Цель по очкам подстраивается под прошлые недели. За золотую неделю - заморозка серии (до двух): она спасает серию, если пропустить день. Заморозок сейчас: '+(P.fz||0)+'.</p>'
+  +'<div class="wkh">'+[7,6,5,4,3,2,1,0].map(i=>{const k=shiftD(m,-7*i),v=P.wm[k]||0;return '<span title="'+fmtD(k)+'">'+medal(v?MEDC[v]:'var(--line)',26)+'</span>'}).join('')+'</div>'
+  +'<p><button class="rl" data-act="wgoal">Очки за неделю: '+(P.wgoal||'авто')+'</button> <button class="rl" data-act="dgoal">Цель дня: '+P.goal+'</button></p>';
+ h+='<h4>Рекорды</h4><table><tr><td>Серия дней</td><td>'+(P.rec.streak||0)+'</td></tr><tr><td>Очков за день</td><td>'+(P.rec.day||0)+'</td></tr><tr><td>Очков за неделю</td><td>'+(P.rec.week||0)+'</td></tr><tr><td>Уроков за день</td><td>'+(P.rec.lessons||0)+'</td></tr><tr><td>Верных ответов подряд</td><td>'+(P.rec.combo||0)+'</td></tr><tr><td>Золотых тем</td><td>'+nGold()+' из '+UNITS.length+'</td></tr><tr><td>Медали недель: золото / серебро / бронза</td><td>'+[3,2,1].map(v=>wm.filter(x=>x===v).length).join(' / ')+'</td></tr></table>';
+ h+='<h4>Календарь</h4>'+heat();
+ h+='<h4>Медали: '+got+' из '+ACH.length+'</h4><div class="mgrid2">'+ACH.map(x=>{const on=!!P.ach[x[0]],p=!on&&x[4]?x[4]():null;return '<div class="md'+(on?'':' off')+'">'+medal(on?GOLD:'var(--line)',44)+'<b>'+esc(x[1])+'</b>'+esc(x[2])+(p?'<br>'+Math.min(p[0],p[1])+' / '+p[1]:'')+(on?'<br>'+fmtD(P.ach[x[0]]):'')+'</div>'}).join('')+'</div>';
+ return h+'<button class="go" data-act="card">Итог картинкой</button>'};
+
+/* итог картинкой: canvas → PNG, «Поделиться» или «Скачать» */
+let cardC=null;
+const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+const drawCard=()=>{const c=document.createElement('canvas');if(!c.getContext)return null;c.width=1080;c.height=1350;const g=c.getContext('2d');if(!g)return null;
+ const F=(w,s)=>w+' '+s+'px Commissioner, system-ui, sans-serif',rk=rankOf(P.xp),a=a2(),lv=weekLv(),wt=weekT(),got=ACH.filter(x=>P.ach[x[0]]),t=today();
+ g.fillStyle='#0a4a8c';g.fillRect(0,0,1080,1350);g.fillStyle='#d6246e';g.beginPath();g.arc(1000,90,220,0,7);g.fill();g.fillStyle='#0b5cad';g.beginPath();g.arc(60,1320,260,0,7);g.fill();
+ g.fillStyle='#fff';g.font=F(800,64);g.fillText('Ελληνικά каждый день',80,150);g.fillStyle='#cfe2f7';g.font=F(400,36);g.fillText(fmtD(t)+'.'+t.slice(0,4),80,205);
+ g.fillStyle=GOLD;g.font=F(800,104);g.fillText(RANKS[rk][1],80,350);g.fillStyle='#cfe2f7';g.font=F(400,40);g.fillText(RANKS[rk][2],80,405);
+ [[streak(),'дней подряд'],[P.xp,'очков'],[known(),'слов выучено'],[a.v+'%','готовность к A2']].forEach(([v,l],i)=>{const x=80+(i%2)*470,y=460+Math.floor(i/2)*230;g.fillStyle='rgba(255,255,255,.12)';rr(g,x,y,450,200,28);g.fill();
+  g.fillStyle='#fff';g.font=F(800,88);g.fillText(String(v),x+36,y+110);g.fillStyle='#cfe2f7';g.font=F(400,34);g.fillText(l,x+36,y+164)});
+ const my=1000;g.fillStyle=lv?MEDC[lv]:'rgba(255,255,255,.2)';g.beginPath();g.arc(150,my,62,0,7);g.fill();g.fillStyle='#fff';g.font=F(800,48);g.fillText('Неделя: '+(lv?MEDRU[lv]:'в процессе'),240,my-6);
+ g.fillStyle='#cfe2f7';g.font=F(400,32);g.fillText(wt.map(x=>x.v+'/'+x.g+' '+x.t).join(' · '),240,my+44);
+ g.fillStyle='#fff';g.font=F(600,38);g.fillText('Медалей: '+got.length+' из '+ACH.length,80,1150);g.fillStyle='#cfe2f7';g.font=F(400,32);g.fillText(got.slice(-3).map(x=>x[1]).join(' · ').slice(0,60),80,1200);
+ g.font=F(400,28);g.fillText((typeof location!=='undefined'&&/^https?:/.test(location.protocol)?location.host+location.pathname:'').slice(0,50),80,1290);return c};
+const cardSheet=async()=>{try{if(document.fonts&&document.fonts.load)await document.fonts.load('800 60px Commissioner')}catch(e){}
+ cardC=drawCard();if(!cardC)return '<h3>Итог картинкой</h3><p>Этот браузер не умеет рисовать картинки.</p>';const url=cardC.toDataURL('image/png');
+ return '<h3>Итог картинкой</h3><div class="card"><img src="'+url+'" alt="Итог: ранг, серия, очки, слова, готовность к A2, медаль недели"></div>'+(navigator.share?'<button class="go" data-act="cshare">Поделиться</button>':'')+'<p><a class="rl" download="grecheskiy-itog.png" href="'+url+'">Скачать картинку</a></p>'};
+
+/* дуэль: ссылка с темой, зерном заданий и результатом; друг отвечает на те же 10 заданий */
+let dpend=null,dcome=null;
+const dRes=x=>x.ok+' из '+x.n+' за '+Math.floor(x.t/60)+':'+String(x.t%60).padStart(2,'0');
+const dCmp=(a,b)=>a.ok!==b.ok?Math.sign(a.ok-b.ok):Math.sign(b.t-a.t);
+const dLink=()=>{const p=JSON.parse(JSON.stringify(dpend));p.a.nm=P.name||'';return (typeof location!=='undefined'?location.href.split('#')[0]:'')+'#duel='+enc(p)};
+const duelSheet=re=>'<h3>'+(re?'Ответ на дуэль':'Дуэль')+'</h3><p>'+(re?'Отправьте ссылку сопернику: он увидит оба результата.':'Отправьте ссылку другу: он ответит на те же 10 заданий, а потом пришлёт вам свой результат.')+'</p><label>Ваше имя в дуэли<input id="dname" class="din" maxlength="20" value="'+esc(P.name||'')+'" placeholder="имя"></label><button class="go" data-act="dsend">Отправить ссылку</button><p><button class="rl" data-act="dcopy">Скопировать ссылку</button></p><p id="xmsg" class="xmsg" role="status"></p>';
+const duelOpen=code=>{let d;try{d=dec(decodeURIComponent(code))}catch(e){sheet='<h3>Дуэль</h3><p>Ссылка повреждена.</p>';return}
+ const okR=x=>x&&typeof x.ok==='number'&&typeof x.n==='number'&&typeof x.t==='number';
+ if(!d||uIdx(d.u)<0||typeof d.s!=='number'||!okR(d.a)){sheet='<h3>Дуэль</h3><p>Ссылка не подходит к этой версии тренажёра.</p>';return}
+ const nm=x=>esc(x.nm||'Друг'),un=esc(UNITS[uIdx(d.u)][1]);
+ if(d.b&&okR(d.b)){const r=dCmp(d.b,d.a),id=d.s+':'+d.a.t+':'+d.a.ok;// ответ на мой вызов: b - я, a - соперник
+  if(!P.dseen.includes(id)){P.dseen=[...P.dseen,id].slice(-30);P.cnt.duel=cnt('duel')+1;if(r>0)P.cnt.duelw=cnt('duelw')+1;checkAch();save()}
+  sheet='<h3>'+(r>0?'Победа!':r<0?'Соперник победил':'Ничья')+'</h3><p>Тема «'+un+'».</p><table><tr><td>Вы</td><td>'+dRes(d.b)+'</td></tr><tr><td>'+nm(d.a)+'</td><td>'+dRes(d.a)+'</td></tr></table><p class="tx">Побеждает тот, у кого больше верных с первого раза; при равенстве - кто быстрее.</p>';return}
+ dcome=d;sheet='<h3>Вызов на дуэль</h3><p>'+nm(d.a)+' вызывает вас: тема «'+un+'», результат '+dRes(d.a)+'. Ответьте на те же 10 заданий.</p><button class="go" data-act="duelgo">Принять вызов</button>'};
+/* MOT-END */
+
 /* ---------- события ---------- */
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.classList.contains('sheet')){sheet='';render()}return}
  const d=b.dataset;
@@ -1705,6 +1905,16 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.
  if(d.act==='tx'){P.tx=!P.tx;save();render();return}
  if(d.act==='say'){if(cur&&cur.fb)say(cur.fb.g);return}
  if(d.act==='weak'){sheet=weakSheet();render();return}
+ if(d.act==='me'){sheet=meSheet();render();return}
+ if(d.act==='wgoal'){const o=[0,100,200,300,500];P.wgoal=o[(o.indexOf(P.wgoal)+1)%o.length];save();sheet=meSheet();render();return}
+ if(d.act==='dgoal'){const o=[10,20,30,50];P.goal=o[(o.indexOf(P.goal)+1)%o.length];save();sheet=meSheet();render();return}
+ if(d.act==='card'){cardSheet().then(h=>{sheet=h;render()});return}
+ if(d.act==='cshare'){if(cardC&&cardC.toBlob)cardC.toBlob(b=>{const f=new File([b],'grecheskiy-itog.png',{type:'image/png'});const o={files:[f],title:'Мой греческий'};(navigator.canShare&&navigator.canShare(o)?navigator.share(o):navigator.share({title:'Мой греческий',text:'Учу греческий: '+streak()+' дн. подряд, '+P.xp+' очков'})).catch(()=>{})});return}
+ if(d.act==='duel'||d.act==='duelre'){const c=cur;dpend={v:1,u:c.u,s:c.seed!=null?c.seed:c.duel.s,h:c.qh,a:c.me};if(d.act==='duelre'){dpend.b=c.duel.a}sheet=duelSheet(d.act==='duelre');render();return}
+ if(d.act==='dsend'||d.act==='dcopy'){const l=dLink(),m=document.getElementById('xmsg'),done=()=>{if(m)m.textContent='Ссылка скопирована: отправьте её в мессенджере.'},manual=()=>{if(m)m.textContent=l};
+  if(d.act==='dsend'&&navigator.share){navigator.share({title:'Дуэль по греческому',text:'Попробуй обогнать меня в греческом: '+dRes(dpend.a),url:l}).catch(()=>{});return}
+  if(navigator.clipboard)navigator.clipboard.writeText(l).then(done,manual);else manual();return}
+ if(d.act==='duelgo'&&dcome){const dd=dcome;dcome=null;start(dd.u,dd.s);if(cur)cur.duel=dd;return}
  if(d.act==='export'){sheet=exportSheet();render();return}
  if(d.act==='import'){sheet=importSheet();render();return}
  if(d.act==='copy'){const t=document.getElementById('xcode'),m=document.getElementById('xmsg'),done=()=>{m.textContent='Код скопирован.'},manual=()=>{t.select();try{document.execCommand('copy');done()}catch(e){m.textContent='Выделите код и скопируйте вручную.'}};
@@ -1726,7 +1936,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.
 app.addEventListener('change',e=>{const el=e.target,d=el.dataset||{};if(!ex)return;
  if(d.xa!=null&&ex.v==='rl'&&!ex.done){const [s,i,w]=d.xa.split(':'),v=el.value;ex.a[+s][+i]=v===''?null:w==='w'?xBank(ex.ts[+s])[+v]:+v;render();return}
  if(d.xck){const [k,i]=d.xck.split(':'),n=+i,a=P.ex.ck[k]||[];P.ex.ck[k]=el.checked?[...new Set([...a,n])]:a.filter(x=>x!==n);save()}});
-app.addEventListener('input',e=>{const el=e.target,d=el.dataset||{};if(!ex)return;
+app.addEventListener('input',e=>{const el=e.target,d=el.dataset||{};if(el.id==='dname'){P.name=el.value.slice(0,20);save();return}if(!ex)return;
  if(d.xin!=null&&ex.v==='rl'&&!ex.done){const [s,i]=d.xin.split(':').map(Number);ex.a[s][i]=el.value;return}
  if(d.xw){P.ex.w[d.xw]=el.value;save();const n=document.getElementById('wn');if(n&&n!==app)n.textContent='Слов: '+wCount(el.value)}});
 addEventListener('keydown',e=>{if(sheet&&e.key==='Escape'){sheet='';render();return}if(!cur||cur.done)return;const q=cur.q[cur.i];
@@ -1735,7 +1945,8 @@ addEventListener('keydown',e=>{if(sheet&&e.key==='Escape'){sheet='';render();ret
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({cur,sheet,ex}));
-const boot=d=>{if(d&&d.cur)cur=d.cur;if(d&&d.sheet)sheet=d.sheet;if(d&&d.ex)ex=d.ex;render()};
+const boot=d=>{if(typeof location!=='undefined'&&/^#duel=/.test(location.hash||'')){duelOpen(location.hash.slice(6));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+ if(d&&d.cur)cur=d.cur;if(d&&d.sheet)sheet=d.sheet;if(d&&d.ex)ex=d.ex;render()};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script>
