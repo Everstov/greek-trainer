@@ -16,7 +16,7 @@ globalThis.window={};globalThis.addEventListener=()=>{};
 const app={innerHTML:'',addEventListener:()=>{},appendChild:()=>{}};
 globalThis.document={getElementById:()=>app,createElement:()=>({})};
 // скрипт страницы обёрнут в { ... }: перед последней скобкой выносим наружу нужные объекты
-const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}'];
+const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}','EXA','ORAL','xOpen','exClick','getEx:()=>ex','setEx:x=>{ex=x}','xScore','xN','noteOk','wAuto','wCount','xBank','VB','keepN','exam'];
 new Function(js.replace(/\n}\s*$/,'\n;globalThis.__T={'+EXPORT.join(',')+'};}'))();
 const T=globalThis.__T;
 let n=0,bad=0;const fail=(...a)=>{bad++;console.log(...a)};
@@ -127,4 +127,67 @@ for(const x of T.UNITS){T.start(x[0]);T.render();let c,guard=0;
   T.render();if(!/class="foot (ok|no)"/.test(T.app.innerHTML))fail('Нет отзыва после проверки',x[0],q.tt);
   T.next()}
  if(!T.getCur()||!T.getCur().done)fail('Урок не завершился',x[0]);T.render();T.setCur(null);T.render()}
+// ---------- экзамен A2 ----------
+// 1) только из пройденного: каждое греческое слово экзамена встречается в темах тренажёра (вне раздела экзамена) или в формах глаголов
+{const outside=js.replace(/\/\* EXAM-START[\s\S]*?\/\* EXAM-END \*\//,'');if(outside===js)fail('Не найдены метки EXAM-START / EXAM-END');
+ const low=w=>w.toLowerCase(),known=new Set((outside.match(/[\u0370-\u03ff\u1f00-\u1fff]+/g)||[]).map(low));
+ for(const v of T.VB)v.f.forEach(f=>known.add(low(f)));
+ // ударение на конце слова перед энклитикой (οικογένειά μου) - та же словоформа
+ const ok=w=>{w=low(w);if(known.has(w))return true;const acc=[...w.normalize('NFD')].filter(c=>c==='\u0301').length;if(acc<2)return false;
+  const d=w.normalize('NFD'),i=d.lastIndexOf('\u0301');return known.has((d.slice(0,i)+d.slice(i+1)).normalize('NFC'))};
+ const strs=[];const walk=o=>{if(typeof o==='string')strs.push(o);else if(o&&typeof o==='object')Object.values(o).forEach(walk)};walk(T.EXA);walk(T.ORAL);
+ const unk=new Set();for(const st of strs)for(const w of st.match(/[\u0370-\u03ff\u1f00-\u1fff]+/g)||[])if(!ok(w))unk.add(w);
+ if(unk.size)fail('Экзамен: слова не из пройденного:',[...unk].join(', '));
+ // 2) конечная ν: остаётся перед гласной и κ π τ ξ ψ (μπ ντ γκ τσ τζ), иначе отпадает
+ const gr=strs.filter(x=>GR.test(x));
+ for(const st of gr){const ws=st.split(/[\s,.;:!?«»()…·\-—]+/).filter(Boolean);for(let i=0;i<ws.length-1;i++){const w=low(ws[i]),nx=ws[i+1];if(!GR.test(nx))continue;
+  if(['τη','στη','δε'].includes(w)&&T.keepN(nx))fail('Экзамен: нужна ν:',ws[i],nx,'в «'+st.slice(0,60)+'»');
+  if(['την','στην','δεν'].includes(w)&&!T.keepN(nx))fail('Экзамен: лишняя ν:',ws[i],nx,'в «'+st.slice(0,60)+'»')}}
+ // 3) структура: по 4 задания, 25 пунктов в чтении и в аудировании, как на экзамене
+ const uniq=a=>new Set(a).size===a.length;
+ T.EXA.forEach((x,vi)=>{for(const k of ['r','l']){const ts=x[k],sum=ts.reduce((a,t)=>a+T.xN(t),0);
+  if(ts.length!==4||sum!==25)fail('Экзамен: в части',vi,k,'заданий',ts.length,'пунктов',sum);
+  const want=k==='r'?['tf','match','mc','gap']:['pic','mc','tf','notes'];if(ts.map(t=>t.t).join()!==want.join())fail('Экзамен: порядок заданий',vi,k,ts.map(t=>t.t));
+  ts.forEach((t,ti)=>{const at='вариант '+(vi+1)+' '+k+(ti+1);
+   if(t.t==='tf'&&(t.items.length!==(k==='r'?7:6)||t.items.some(i=>typeof i[1]!=='boolean'||!i[2])||!t.items.some(i=>i[1])||!t.items.some(i=>!i[1])))fail('Экзамен: верно/неверно',at);
+   if(t.t==='mc'){const no=k==='r'?4:3;for(const i of t.items)if(i[1].length!==no||!uniq(i[1])||!(i[2]>=0&&i[2]<no)||!i[3])fail('Экзамен: выбор ответа',at,i[0])}
+   if(t.t==='match'&&(t.opts.length!==t.items.length+2||!uniq(t.items.map(i=>i[1]))||t.items.some(i=>!(i[1]>=0&&i[1]<t.opts.length)||!i[2])||t.opts.some(o=>!o[1])))fail('Экзамен: соотнесение',at);
+   if(t.t==='gap'){const b=T.xBank(t);if((t.text.match(/\{\d\}/g)||[]).length!==t.ans.length||t.ans.length!==6||t.extra.length!==3||!uniq(b)||b.length!==9)fail('Экзамен: вставка слов',at,b)}
+   if(t.t==='pic'&&(t.clips.length!==6||t.opts.length!==8||!uniq(t.clips.map(c=>c.a))||t.clips.some(c=>!c.ru||!c.lines.length)))fail('Экзамен: картинки',at);
+   if(t.t==='notes'&&(t.items.length!==7||t.items.some(i=>!i[1].length)))fail('Экзамен: заметки',at);
+   if((t.text||t.clip)&&!(t.ru||t.clip.ru))fail('Экзамен: нет перевода текста',at)})}
+  for(const w of x.w)if(!w.model||!w.modelRu||!w.ck.length||!['sou','sas'].includes(w.ty))fail('Экзамен: письмо без образца или чек-листа',w.k)});
+ // 4) заметки: без ударений, регистра и артиклей
+ for(const [v,acc,want] of [['θεσσαλονικη',['Θεσσαλονίκη'],true],['στην Πάφο',['Πάφος','Πάφο'],true],['1',['ένα','1'],true],['Τουρκάλα',['Τουρκία'],false],['',['Άννα'],false],['η φοιτήτρια',['φοιτήτρια'],true]])
+  if(T.noteOk(v,acc)!==want)fail('Заметки: сравнение',v,acc);
+ // 5) прохождение чтения и аудирования: все верно - 25, все неверно - 0; разбор показывает текст и перевод
+ const right=t=>Array.from({length:T.xN(t)},(_,i)=>t.t==='tf'||t.t==='match'?t.items[i][1]:t.t==='mc'?t.items[i][2]:t.t==='gap'?t.ans[i]:t.t==='pic'?t.clips[i].a:t.items[i][1][0]);
+ const wrong=t=>Array.from({length:T.xN(t)},(_,i)=>t.t==='tf'?!t.items[i][1]:t.t==='match'?(t.items[i][1]+1)%t.opts.length:t.t==='mc'?(t.items[i][2]+1)%t.items[i][1].length:t.t==='gap'?t.extra[0]:t.t==='pic'?(t.clips[i].a+1)%8:'όχι');
+ T.setP(T.norm(null));SPOKEN=[];
+ T.EXA.forEach((x,vi)=>{for(const k of ['r','l']){
+  T.xOpen(vi+':'+k);T.render();let e=T.getEx();if(!T.app.innerHTML.includes('data-xstep="1"'))fail('Экзамен: нет перехода к заданию 2',vi,k);
+  if(k==='l'){const id=x.l[0].clips?'v'+(vi+1)+'-l-1-1':'';T.exClick({xplay:id});const sp=SPOKEN.slice(-2);if(!sp.length||sp[0].text!==x.l[0].clips[0].lines[0][1]||sp.some(u=>u.lang!=='el-GR'))fail('Экзамен: запись не озвучена',vi);
+   if(sp.length===2&&sp[0].pitch===sp[1].pitch)fail('Экзамен: у двух говорящих одинаковый голос');if(e.pl[id]!==1)fail('Экзамен: не считается прослушивание')}
+  e.a=e.ts.map(wrong);T.exClick({xcheck:'1'});if(T.xScore(e.ts,e.a).reduce((a,b)=>a+b,0)!==0)fail('Экзамен: неверные ответы засчитаны',vi,k,T.xScore(e.ts,e.a));
+  T.xOpen(vi+':'+k);e=T.getEx();e.a=e.ts.map(right);const xp=T.getP().xp;T.exClick({xcheck:'1'});T.render();
+  const key='v'+(vi+1)+'-'+k;if(T.getP().ex.best[key]!==25||!T.app.innerHTML.includes('25 / 25'))fail('Экзамен: все верные ответы не дали 25',key,T.getP().ex.best[key]);
+  if(T.getP().xp<=xp)fail('Экзамен: нет очков за часть');
+  for(let s=0;s<4;s++){T.exClick({xstep:String(s)});T.render();const h=T.app.innerHTML,t=e.ts[s];if(h.includes('class="xmk n"'))fail('Экзамен: верный ответ отмечен как ошибка',key,s+1);
+   if((t.text||t.clip)&&!h.includes('class="xd"'))fail('Экзамен: в разборе нет текста',key,s+1)}}
+  for(let wi=0;wi<x.w.length;wi++){const w=x.w[wi];T.xOpen(vi+':w'+wi);T.render();if(!T.app.innerHTML.includes('data-xw="'+w.k+'"'))fail('Экзамен: нет поля письма',w.k);
+   const r=T.wAuto(w,w.model);if(r.some(z=>!z[0]))fail('Экзамен: образец не проходит самопроверку',w.k,r.filter(z=>!z[0]).map(z=>z[1]));
+   T.getP().ex.w[w.k]=w.model;T.exClick({xauto:'1'});T.exClick({xmodel:'1'});T.render();if(!T.app.innerHTML.includes('class="xauto"'))fail('Экзамен: нет самопроверки',w.k)}});
+ {const w=T.EXA[0].w[0];const r=T.wAuto(w,'Γεια σου! Πώς σας λένε? hello');if(r.filter(z=>!z[0]).length<3)fail('Экзамен: самопроверка не ловит «σας», «?» и латиницу',r)}
+ // 6) устная часть: все экраны, таймер, озвучка вопросов
+ {T.xOpen('oa');T.render();let e=T.getEx(),g=0;while(e.i<e.qs.length&&g++<10){T.exClick({xo:'next'});T.render();e=T.getEx()}
+  if(!T.app.innerHTML.includes('data-xopen="oa"'))fail('Устная часть А не доходит до образцов');
+  T.xOpen('ob');for(let j=0;j<T.ORAL.b.length;j++){T.exClick({xo:'b'+j});T.exClick({xo:'m'});T.exClick({xo:'t90'});T.render();if(!T.app.innerHTML.includes('id="tm"'))fail('Часть Б: нет таймера',j)}
+  for(let j=0;j<T.ORAL.c.length;j++){T.exClick({xo:'c'+j});T.render();T.exClick({xo:'go'});const before=SPOKEN.length;let gg=0;while(T.getEx().i<T.ORAL.c[j].lines.length&&gg++<10){T.exClick({xo:'next'});T.render()}
+   if(!T.app.innerHTML.includes('data-xo="c'+j+'"'))fail('Часть В не доходит до образца',j);if(SPOKEN.length<=before)fail('Часть В: собеседник не говорит',j)}
+  T.exClick({act:'xhub'});T.render();if(!T.app.innerHTML.includes('data-xinfo="b1"'))fail('Экзамен: на главной экзамена нет B1')}
+ // 7) прогресс: старый формат без экзамена, объединение лучших результатов и черновиков
+ {const p=T.norm({xp:5});if(!p.ex||!p.ex.best||!p.ex.w||!p.ex.ck)fail('Старый прогресс: нет раздела экзамена');
+  const a=T.norm({ex:{best:{'v1-r':12},w:{w1a:'Γεια σου'},ck:{}}}),b=T.norm({ex:{best:{'v1-r':20,'v2-l':7},w:{w1a:'другое',w2a:'Γεια σου, Μαρία!'},ck:{w2a:[0,2]}}});
+  const r=T.mergeP(a,b);if(r.ex.best['v1-r']!==20||r.ex.best['v2-l']!==7||r.ex.w.w1a!=='Γεια σου'||r.ex.w.w2a!=='Γεια σου, Μαρία!'||r.ex.ck.w2a.join()!=='0,2')fail('Объединение экзамена',JSON.stringify(r.ex))}
+ T.setEx(null);T.setP(T.norm(null));T.render();if(!T.app.innerHTML.includes('data-act="exam"'))fail('На главной нет кнопки экзамена')}
 console.log('заданий:',n,'ошибок:',bad);process.exit(bad?1:0);
