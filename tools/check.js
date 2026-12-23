@@ -16,7 +16,7 @@ globalThis.window={};globalThis.addEventListener=()=>{};
 const app={innerHTML:'',addEventListener:()=>{},appendChild:()=>{}};
 globalThis.document={getElementById:()=>app,createElement:()=>({})};
 // скрипт страницы обёрнут в { ... }: перед последней скобкой выносим наружу нужные объекты
-const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}','EXA','ORAL','xOpen','exClick','getEx:()=>ex','setEx:x=>{ex=x}','xScore','xN','noteOk','wAuto','wCount','xBank','VB','keepN','exam'];
+const EXPORT=['G','start','render','app','UNITS','RULE','TILES','makeTQ','tlMatch','canBuild','WORDS','PROPER','variants','otr','settle','check','next','getCur:()=>cur','tx','gText','endMark','getP:()=>P','setP:x=>{P=x}','norm','onWrong','onRight','dueMis','build','weakSheet','SK','enc','dec','mergeP','pickVoice','say','exportSheet','importSheet','setCur:x=>{cur=x}','EXA','ORAL','xOpen','exClick','getEx:()=>ex','setEx:x=>{ex=x}','xScore','xN','noteOk','wAuto','wCount','xBank','VB','keepN','exam','UX','SECS','grNum','clock','mixUnits','home','getSecOpen:()=>secOpen'];
 new Function(js.replace(/\n}\s*$/,'\n;globalThis.__T={'+EXPORT.join(',')+'};}'))();
 const T=globalThis.__T;
 let n=0,bad=0;const fail=(...a)=>{bad++;console.log(...a)};
@@ -35,7 +35,7 @@ for(const u of Object.keys(T.G))for(let i=0;i<300;i++){const q=T.G[u]();n++;
   if(!/^[;.!]$/.test(T.endMark(q))||q.tiles.some(w=>/[;.!,]/.test(w)))fail('BAD tl: знак конца',q.full,q.tiles);
   for(const w of q.tiles)if(w[0]!==w[0].toLowerCase()&&!T.PROPER.has(w))fail('BAD tl: плитка с заглавной, а это не имя:',w,'в',q.full);
  }}
-if(noTr.size)fail('Нет перевода:',[...noTr].slice(0,30).join(' | '),noTr.size>30?'… всего '+noTr.size:'');
+if(noTr.size)fail("Нет перевода:",[...noTr].slice(0,300).join(' | '),noTr.size>30?'… всего '+noTr.size:'');
 const noRule=T.UNITS.filter(x=>!T.RULE[x[0]]).map(x=>x[0]);
 if(noRule.length)fail('Темы без правила:',noRule);
 
@@ -129,7 +129,7 @@ for(const x of T.UNITS){T.start(x[0]);T.render();let c,guard=0;
  if(!T.getCur()||!T.getCur().done)fail('Урок не завершился',x[0]);T.render();T.setCur(null);T.render()}
 // ---------- экзамен A2 ----------
 // 1) только из пройденного: каждое греческое слово экзамена встречается в темах тренажёра (вне раздела экзамена) или в формах глаголов
-{const outside=js.replace(/\/\* EXAM-START[\s\S]*?\/\* EXAM-END \*\//,'');if(outside===js)fail('Не найдены метки EXAM-START / EXAM-END');
+{const outside=js.replace(/\/\* EXAM-START[\s\S]*?\/\* EXAM-END \*\//,'').replace(/\/\* UX-START[\s\S]*?\/\* UX-END \*\//,'');if(outside.length>js.length-50000)fail('Не найдены метки EXAM-START / EXAM-END или UX-START / UX-END');
  const low=w=>w.toLowerCase(),known=new Set((outside.match(/[\u0370-\u03ff\u1f00-\u1fff]+/g)||[]).map(low));
  for(const v of T.VB)v.f.forEach(f=>known.add(low(f)));
  // ударение на конце слова перед энклитикой (οικογένειά μου) - та же словоформа
@@ -190,4 +190,48 @@ for(const x of T.UNITS){T.start(x[0]);T.render();let c,guard=0;
   const a=T.norm({ex:{best:{'v1-r':12},w:{w1a:'Γεια σου'},ck:{}}}),b=T.norm({ex:{best:{'v1-r':20,'v2-l':7},w:{w1a:'другое',w2a:'Γεια σου, Μαρία!'},ck:{w2a:[0,2]}}});
   const r=T.mergeP(a,b);if(r.ex.best['v1-r']!==20||r.ex.best['v2-l']!==7||r.ex.w.w1a!=='Γεια σου'||r.ex.w.w2a!=='Γεια σου, Μαρία!'||r.ex.ck.w2a.join()!=='0,2')fail('Объединение экзамена',JSON.stringify(r.ex))}
  T.setEx(null);T.setP(T.norm(null));T.render();if(!T.app.innerHTML.includes('data-act="exam"'))fail('На главной нет кнопки экзамена')}
+
+// ---------- темы уроков 6-20 ----------
+{const low=w=>w.toLowerCase(),words=s=>(String(s).match(/[\u0370-\u03ff\u1f00-\u1fff]+/g)||[]).map(low);
+ const base=js.replace(/\/\* EXAM-START[\s\S]*?\/\* EXAM-END \*\//,'').replace(/\/\* UX-START[\s\S]*?\/\* UX-END \*\//,'');
+ const known=new Set(words(base));for(const v of T.VB)v.f.forEach(f=>known.add(low(f)));
+ const ok=w=>{if(known.has(w)||(/ε$/.test(w)&&known.has(w.slice(0,-1))))return true;const d=w.normalize('NFD'),n=[...d].filter(c=>c==='\u0301').length;if(n<2)return false;const i=d.lastIndexOf('\u0301');return known.has((d.slice(0,i)+d.slice(i+1)).normalize('NFC'))};
+ const strip=h=>h.replace(/<small class="tx">[^<]*<\/small>/g,' ').replace(/<[^>]+>/g,' ').replace(/-[\u0370-\u03ff\u1f00-\u1fff]+|[\u0370-\u03ff\u1f00-\u1fff]+-(?=[\s,:.;)]|$)/g,' ');// окончания вида -ου и приставка έ- - не слова
+ const needN=(w,nx)=>{if(['τη','στη','δε','μη'].includes(low(w))&&T.keepN(nx))return 'нужна ν';if(['την','στην','δεν','μην'].includes(low(w))&&!T.keepN(nx))return 'лишняя ν';return ''};
+ const order=T.UNITS.map(u=>u[0]);let prev=-1;
+ for(const x of T.UX){const i=order.indexOf(x.u);if(i<=prev)fail('Темы UX не по порядку',x.u);prev=i;
+  // 1) слова темы: введены в этой теме (v, w, формы глаголов) или раньше
+  [...(x.v||[]),...(x.w||[])].forEach(([g])=>words(g).forEach(w=>known.add(w)));(x.cj||[]).forEach(c=>c[2].forEach(f=>words(f).forEach(w=>known.add(w))));
+  const texts=[strip(T.RULE[x.u])],nT=[texts[0]];// nT - тексты для проверки ν (без вариантов, которые засчитываются в сборке)
+  for(let k=0;k<300;k++){const q=T.G[x.u]();if(q.t==='mc'){texts.push(T.gText(q)||'',q.p);nT.push(T.gText(q)||'');q.o.forEach(o=>{if(!/такой формы нет|так не пишут/.test((q.ot||{})[o]||''))texts.push(o)})}else if(q.t==='tl'){texts.push(q.full,...q.tiles)}else if(q.t==='m')q.pairs.forEach(p=>texts.push(p[0]))}
+  (x.tl||[]).forEach(t=>{texts.push(t[2],...t[1]);nT.push(t[2])});(x.f||[]).forEach(f=>{const ot=(f[6]||{}).ot||{};texts.push(f[0].replace('___',f[1]),...f[2].filter(o=>!/такой формы нет|так не пишут/.test(ot[o]||'')));nT.push(f[0].replace('___',f[1]))});
+  const unk=new Set();texts.forEach(t=>words(t).forEach(w=>{if(!ok(w))unk.add(w)}));
+  if(unk.size)fail('Тема '+x.u+': слова не из пройденного:',[...unk].join(', '));
+  // 2) конечная ν
+  const bad=new Set();nT.flatMap(t=>String(t).split(/[,.;:!?«»()…·—→]/)).forEach(t=>{const ws=t.split(/[\s\-]+/).filter(Boolean);for(let j=0;j<ws.length-1;j++){if(!GR.test(ws[j+1]))continue;const e=needN(ws[j],ws[j+1]);if(e)bad.add(e+': '+ws[j]+' '+ws[j+1])}});
+  if(bad.size)fail('Тема '+x.u+':',[...bad].join(' | '));
+  // 3) в словах темы нет двух одинаковых переводов или слов (иначе вопрос «Как сказать?» неоднозначен)
+  if(x.v){const r=x.v.map(v=>v[1]),g=x.v.map(v=>v[0]);if(new Set(r).size!==r.length||new Set(g).size!==g.length)fail('Тема '+x.u+': повтор в словах',r.filter((y,j)=>r.indexOf(y)!==j),g.filter((y,j)=>g.indexOf(y)!==j))}
+  // 4) пропуски: ответ не среди неверных, перевод и пояснение есть
+  (x.f||[]).forEach(f=>{if(!f[0].includes('___')||f[2].includes(f[1])||!f[3]||!f[4])fail('Тема '+x.u+': пропуск',f[0])});
+  (x.cj||[]).forEach(c=>{if(c[2].length!==6||c[3].length!==6)fail('Тема '+x.u+': спряжение',c[0])})}
+ // числа и время
+ for(const [n,w] of [[21,'είκοσι ένα'],[100,'εκατό'],[120,'εκατόν είκοσι'],[999,'εννιακόσια ενενήντα εννιά'],[1000,'χίλια'],[1500,'χίλια πεντακόσια'],[2000,'δύο χιλιάδες'],[3000,'τρεις χιλιάδες'],[4200,'τέσσερις χιλιάδες διακόσια'],[10000,'δέκα χιλιάδες'],[17,'δεκαεφτά']])
+  if(T.grNum(n)!==w)fail('Число',n,T.grNum(n),'ожидалось',w);
+ for(const [h,m,w] of [[3,0,'τρεις'],[3,15,'τρεις και τέταρτο'],[3,45,'τέσσερις παρά τέταρτο'],[1,30,'μία και μισή'],[12,40,'μία παρά είκοσι'],[12,5,'δώδεκα και πέντε'],[11,35,'δώδεκα παρά είκοσι πέντε']])
+  if(T.clock(h,m)!==w)fail('Время',h+':'+m,T.clock(h,m),'ожидалось',w);
+ // разделы: каждая тема ровно в одном разделе; открыт текущий; отметка «пройдено»; смешанный урок - из пройденного
+ const inSec=T.SECS.flatMap(s=>s.u);if(inSec.length!==T.UNITS.length||T.UNITS.some(u=>inSec.filter(x=>x===u[0]).length!==1))fail('Разделы: темы не совпадают с UNITS');
+ T.setP(T.norm(null));T.setCur(null);T.setEx(null);T.render();let h=T.app.innerHTML;
+ const nodes=h=>(h.match(/class="node"/g)||[]).length;
+ if(nodes(h)!==T.SECS[2].u.length||!h.includes('data-go="n100"')||h.includes('data-go="read"'))fail('Главная: открыт не текущий раздел',nodes(h));
+ if((h.match(/class="sech"/g)||[]).length!==T.SECS.length)fail('Главная: не все разделы');
+ for(let i=0;i<200;i++){const u=T.mixUnits().map(x=>x[0]);if(u.some(x=>['n100','pao','fut','rev7'].includes(x))||!u.includes('read')||!u.includes('words')){fail('Смешанный урок: темы не из пройденного',u.join());break}}
+ for(const q of T.build('mix'))if(['n100','pao','time','shop'].includes(q.u))fail('Смешанный урок: задание из непройденной темы',q.u);
+ {const p=T.getP();p.cls=['s3'];T.render();h=T.app.innerHTML;if(nodes(h)!==T.SECS[3].u.length||!h.includes('data-go="shop"'))fail('Главная: после отметки раздела 3 не открылся раздел 4');
+  if(!T.mixUnits().some(u=>u[0]==='n100'))fail('Смешанный урок: отмеченный раздел не попал');
+  p.cls=[];p.lv={fut:1};if(!T.mixUnits().some(u=>u[0]==='fut'))fail('Смешанный урок: начатая тема не попала');
+  const o=T.norm({xp:3,lv:{read:1}});if(!Array.isArray(o.cls))fail('Старый прогресс: нет cls');
+  const m=T.mergeP(T.norm({cls:['s3']}),T.norm({cls:['s4','s3']}));if(m.cls.sort().join()!=='s3,s4')fail('Объединение разделов',m.cls)}
+ T.setP(T.norm(null));T.render()}
 console.log('заданий:',n,'ошибок:',bad);process.exit(bad?1:0);
